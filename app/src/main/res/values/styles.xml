@@ -1,0 +1,10 @@
+<resources>
+    <style name="Theme.Diario" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#8AB0A8</item>
+        <item name="android:windowBackground">#121518</item>
+        <item name="android:statusBarColor">#121518</item>
+        <item name="android:navigationBarColor">#1C2127</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
