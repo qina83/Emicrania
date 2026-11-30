@@ -5,10 +5,10 @@ local.properties
 *.iml
 *.jks
 *.keystore
+*.p12
+*.pfx
+release-signing.properties
 *.key
 *.csr
 *.crt
 .env
-server/.env
-__pycache__/
-*.py[cod]

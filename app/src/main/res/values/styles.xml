@@ -1,10 +1,11 @@
 <resources>
     <style name="Theme.Diario" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:fontFamily">sans</item>
-        <item name="android:colorAccent">#8AB0A8</item>
-        <item name="android:windowBackground">#121518</item>
-        <item name="android:statusBarColor">#121518</item>
-        <item name="android:navigationBarColor">#1C2127</item>
-        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:colorAccent">#9465C9</item>
+        <item name="android:windowBackground">#F8F1FA</item>
+        <item name="android:statusBarColor">#F8F1FA</item>
+        <item name="android:navigationBarColor">#F8F1FA</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
     </style>
 </resources>

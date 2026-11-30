@@ -31,13 +31,11 @@ class DatabaseMigrationTest {
                 db.version = 1
             }
             val db = Room.databaseBuilder(context, DiaryDatabase::class.java, name)
-                .addMigrations(DiaryDatabase.MIGRATION_1_2).build()
+                .addMigrations(DiaryDatabase.MIGRATION_1_2, DiaryDatabase.MIGRATION_2_3).build()
             try {
                 val old = requireNotNull(db.episodes().byId("legacy"))
                 assertNull(old.intensity)
                 assertEquals("", old.associatedSymptoms)
-                assertEquals(2, old.revision)
-                assertEquals(1, old.syncedRevision)
                 db.episodes().save(old.copy(intensity = 3, associatedSymptoms = "Nausea\nVertigini"))
                 assertEquals(3, db.episodes().byId("legacy")?.intensity)
                 assertEquals("Nausea\nVertigini", db.episodes().byId("legacy")?.associatedSymptoms)

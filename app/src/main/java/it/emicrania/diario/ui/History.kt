@@ -5,7 +5,7 @@ import java.time.Instant
 import java.time.temporal.ChronoUnit
 
 enum class HistoryFilter(val label: String) {
-    ALL("Tutti"), AURA("Con aura"), PENDING_EFFECT("Da valutare"), UNSENT("Da inviare")
+    ALL("Tutti"), AURA("Con aura"), PENDING_EFFECT("Da valutare")
 }
 
 data class HistorySummary(val last30Days: Int, val withAura: Int, val pendingEffect: Int)
@@ -27,6 +27,5 @@ fun filterHistory(records: List<Episode>, filter: HistoryFilter): List<Episode> 
         HistoryFilter.ALL -> true
         HistoryFilter.AURA -> it.aura
         HistoryFilter.PENDING_EFFECT -> it.effect == "pending"
-        HistoryFilter.UNSENT -> it.revision > it.syncedRevision
     }
 }

@@ -2,40 +2,44 @@ package it.emicrania.diario.ui
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-val Background = Color(0xFF121518)
-val Surface = Color(0xFF1C2127)
-val SurfaceHigh = Color(0xFF242B33)
-val Border = Color(0xFF2E3741)
-val Sage = Color(0xFF8AB0A8)
-val Lavender = Color(0xFF9D96B8)
-val TextPrimary = Color(0xFFE2E4E6)
-val TextSecondary = Color(0xFF9CA3AF)
-val Mild = Color(0xFF7FA69E)
-val Moderate = Color(0xFFD4B475)
-val Strong = Color(0xFFC98A70)
-val VeryStrong = Color(0xFFB06A78)
+val Background = Color(0xFFF8F1FA)
+val Surface = Color(0xFFFFFDFE)
+val SurfaceHigh = Color(0xFFEAD8F7)
+val Border = Color(0xFFC6A0E8)
+val Violet = Color(0xFF4B267B)
+val Lavender = Color(0xFF9465C9)
+val Lilac = Color(0xFFC6A0E8)
+val Coral = Color(0xFFF58C9F)
+val TextPrimary = Violet
+val TextSecondary = Violet.copy(alpha = 0.72f)
+val Mild = Lavender
+val Moderate = Lilac
+val Strong = Coral
 
-private val colors = darkColorScheme(
-    primary = Sage,
-    onPrimary = Background,
-    secondary = Lavender,
-    onSecondary = Background,
+private val colors = lightColorScheme(
+    primary = Lavender,
+    onPrimary = Violet,
+    secondary = Violet,
+    onSecondary = Surface,
+    tertiary = Coral,
+    onTertiary = Violet,
     background = Background,
     onBackground = TextPrimary,
     surface = Surface,
     onSurface = TextPrimary,
     surfaceVariant = SurfaceHigh,
     onSurfaceVariant = TextSecondary,
-    outline = TextSecondary,
+    outline = Lavender,
     outlineVariant = Border,
-    error = Strong
+    error = Coral,
+    onError = Violet
 )
 
 private val type = Typography(

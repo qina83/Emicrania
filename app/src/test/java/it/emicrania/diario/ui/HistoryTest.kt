@@ -13,10 +13,8 @@ class HistoryTest {
         id: String,
         time: Instant = now,
         aura: Boolean = false,
-        effect: String = "not_applicable",
-        revision: Int = 1,
-        synced: Int = 1
-    ) = Episode(id, time.toString(), aura, "none", "Nessuno", effect, revision, synced)
+        effect: String = "not_applicable"
+    ) = Episode(id, time.toString(), aura, "none", "Nessuno", effect)
 
     @Test
     fun summaryCountsThirtyDaysIncludingBoundaryButNotFuture() {
@@ -30,15 +28,14 @@ class HistoryTest {
     }
 
     @Test
-    fun filtersPreserveOrderAndUseRevisionAndEffect() {
+    fun filtersPreserveOrderAndMatchAuraAndEffect() {
         val records = listOf(
-            episode("a", aura = true, effect = "pending", revision = 2, synced = 1),
+            episode("a", aura = true, effect = "pending"),
             episode("b", aura = false, effect = "yes"),
-            episode("c", aura = true, effect = "no", revision = 3, synced = 3)
+            episode("c", aura = true, effect = "no")
         )
         assertEquals(records, filterHistory(records, HistoryFilter.ALL))
         assertEquals(listOf("a", "c"), filterHistory(records, HistoryFilter.AURA).map { it.id })
         assertEquals(listOf("a"), filterHistory(records, HistoryFilter.PENDING_EFFECT).map { it.id })
-        assertEquals(listOf("a"), filterHistory(records, HistoryFilter.UNSENT).map { it.id })
     }
 }

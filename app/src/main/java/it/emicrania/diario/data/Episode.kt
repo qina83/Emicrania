@@ -12,8 +12,6 @@ data class Episode(
     val medicationId: String,
     val medicationName: String,
     val effect: String,
-    val revision: Int,
-    val syncedRevision: Int,
     val intensity: Int? = null,
     @ColumnInfo(defaultValue = "''") val associatedSymptoms: String = ""
 )

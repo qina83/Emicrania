@@ -3,9 +3,11 @@ package it.emicrania.diario.ui
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
@@ -29,10 +32,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarToday
-import androidx.compose.material.icons.rounded.CloudDone
-import androidx.compose.material.icons.rounded.CloudUpload
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.Button
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -93,9 +96,7 @@ fun DiaryFormScreen(model: DiaryViewModel, padding: PaddingValues, onHistory: ()
             title = { Text("Eliminare questo episodio?") },
             text = {
                 Text(
-                    "L'episodio del ${formattedTime(form.time)} sarà eliminato solo dal telefono. " +
-                        "Eventuali copie già presenti sul server resteranno invariate. " +
-                        "Una sincronizzazione già in corso potrebbe ancora inviarlo. " +
+                    "L'episodio del ${formattedTime(form.time)} sarà eliminato dall'archivio locale. " +
                         "L'operazione non può essere annullata."
                 )
             },
@@ -103,7 +104,7 @@ fun DiaryFormScreen(model: DiaryViewModel, padding: PaddingValues, onHistory: ()
                 TextButton(
                     enabled = !model.saving,
                     onClick = { confirmDelete = false; model.deleteEpisode() }
-                ) { Text("Elimina dal telefono", color = Strong) }
+                ) { Text("Elimina dal telefono", color = TextPrimary) }
             },
             dismissButton = {
                 TextButton(onClick = { confirmDelete = false }) { Text("Annulla") }
@@ -120,7 +121,7 @@ fun DiaryFormScreen(model: DiaryViewModel, padding: PaddingValues, onHistory: ()
         if (form.editingId != null) {
             AppCard {
                 Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Stai modificando un episodio", modifier = Modifier.weight(1f), color = Lavender)
+                    Text("Stai modificando un episodio", modifier = Modifier.weight(1f), color = Violet)
                     TextButton(onClick = model::clearForm, enabled = !model.saving) { Text("Annulla") }
                 }
             }
@@ -130,9 +131,9 @@ fun DiaryFormScreen(model: DiaryViewModel, padding: PaddingValues, onHistory: ()
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 FieldLabel("Quando")
                 val timeChipColors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = Sage,
-                    selectedLabelColor = Background,
-                    selectedLeadingIconColor = Background
+                    selectedContainerColor = Lavender,
+                    selectedLabelColor = Violet,
+                    selectedLeadingIconColor = Violet
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -206,7 +207,7 @@ fun DiaryFormScreen(model: DiaryViewModel, padding: PaddingValues, onHistory: ()
                             onClick = { model.updateForm(form.copy(intensity = value)) },
                             label = { Text("$value · $title") },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = color, selectedLabelColor = Background
+                                selectedContainerColor = color, selectedLabelColor = Violet
                             )
                         )
                     }
@@ -266,7 +267,7 @@ fun DiaryFormScreen(model: DiaryViewModel, padding: PaddingValues, onHistory: ()
                         onClick = { confirmDelete = true },
                         enabled = !model.saving,
                         modifier = Modifier.fillMaxWidth().height(48.dp)
-                    ) { Text("Elimina episodio", color = Strong) }
+                    ) { Text("Elimina episodio", color = TextPrimary) }
                 }
             }
         }
@@ -275,7 +276,7 @@ fun DiaryFormScreen(model: DiaryViewModel, padding: PaddingValues, onHistory: ()
             TextButton(onClick = onHistory) { Text("Vedi tutti") }
         }
         if (model.loading) Text("Caricamento…", color = TextSecondary)
-        else if (model.archiveError) Text("Archivio locale non disponibile.", color = Strong)
+        else if (model.archiveError) Text("Archivio locale non disponibile.", color = TextPrimary)
         else if (model.episodes.isEmpty()) EmptyState("Nessun episodio registrato.")
         else model.episodes.take(3).forEach { EpisodeCard(it) { model.edit(it) } }
         Spacer(Modifier.height(12.dp))
@@ -287,31 +288,31 @@ private fun FieldLabel(text: String) {
     Text(text, color = TextSecondary, style = MaterialTheme.typography.labelMedium)
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
-fun EpisodeCard(episode: Episode, onClick: () -> Unit) {
-    AppCard(Modifier.clickable(onClickLabel = "Modifica episodio", onClick = onClick)) {
+fun EpisodeCard(episode: Episode, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
+    AppCard(
+        Modifier.combinedClickable(
+            onClickLabel = "Modifica episodio",
+            onLongClickLabel = if (onLongClick != null) "Elimina episodio" else null,
+            onClick = onClick,
+            onLongClick = onLongClick
+        )
+    ) {
         Row(Modifier.height(IntrinsicSize.Min)) {
             androidx.compose.foundation.layout.Box(
-                Modifier.width(4.dp).fillMaxHeight().background(if (episode.aura) Lavender else Sage)
+                Modifier.width(4.dp).fillMaxHeight().background(if (episode.aura) Lilac else Lavender)
             )
             Column(Modifier.weight(1f).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Row(Modifier.fillMaxWidth()) {
                     Text(
                         formattedTime(Instant.parse(episode.occurredAt).toEpochMilli()),
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.titleMedium
                     )
-                    val pending = episode.revision > episode.syncedRevision
-                    Icon(
-                        if (pending) Icons.Rounded.CloudUpload else Icons.Rounded.CloudDone,
-                        contentDescription = if (pending) "Da inviare" else "Sincronizzato",
-                        tint = if (pending) Moderate else Mild,
-                        modifier = Modifier.size(20.dp)
-                    )
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Badge(if (episode.aura) "Con aura" else "Senza aura", if (episode.aura) Lavender else TextSecondary)
+                    Badge(if (episode.aura) "Con aura" else "Senza aura", if (episode.aura) Lilac else TextSecondary)
                     episode.intensity?.let { intensity ->
                         Badge(
                             "Intensità: $intensity/3",
@@ -339,8 +340,8 @@ fun EpisodeCard(episode: Episode, onClick: () -> Unit) {
 @Composable
 private fun Badge(text: String, color: androidx.compose.ui.graphics.Color) {
     Text(
-        text, color = color, fontSize = 12.sp, fontWeight = FontWeight.Medium,
-        modifier = Modifier.background(SurfaceHigh, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 5.dp)
+        text, color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium,
+        modifier = Modifier.background(color.copy(alpha = .2f), RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 5.dp)
     )
 }
 
@@ -350,21 +351,37 @@ fun EmptyState(text: String) {
 }
 
 @Composable
-fun HistoryScreen(model: DiaryViewModel, padding: PaddingValues, onEdit: (Episode) -> Unit) {
+fun HistoryScreen(
+    model: DiaryViewModel,
+    padding: PaddingValues,
+    onNewEpisode: () -> Unit,
+    onEdit: (Episode) -> Unit
+) {
     var filter by rememberSaveable { mutableStateOf(HistoryFilter.ALL) }
+    var pendingDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
     val records = model.episodes
     val filtered = filterHistory(records, filter)
     val groups = filtered.groupBy {
         YearMonth.from(Instant.parse(it.occurredAt).atZone(ZoneId.systemDefault()))
     }
-    LazyColumn(
-        modifier = Modifier.padding(padding),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        item { Text("Storico completo", style = MaterialTheme.typography.headlineSmall) }
-        if (!model.loading && !model.archiveError) {
-            item {
+    val pendingDelete = records.firstOrNull { it.id == pendingDeleteId }
+
+    Column(Modifier.fillMaxSize().padding(padding)) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                FilledIconButton(
+                    onClick = onNewEpisode,
+                    enabled = !model.saving,
+                    modifier = Modifier.size(72.dp)
+                ) {
+                    Icon(Icons.Rounded.Add, contentDescription = "Nuovo episodio", modifier = Modifier.size(36.dp))
+                }
+            }
+            Spacer(Modifier.height(32.dp))
+            if (!model.loading && !model.archiveError) {
                 val summary = summarizeHistory(records, Instant.now())
                 AppCard {
                     Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -373,37 +390,79 @@ fun HistoryScreen(model: DiaryViewModel, padding: PaddingValues, onEdit: (Episod
                         Metric("Da valutare", summary.pendingEffect, Modifier.weight(1f))
                     }
                 }
-            }
-            item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(HistoryFilter.entries) { choice ->
-                        FilterChip(selected = filter == choice, onClick = { filter = choice }, label = { Text(choice.label) })
+                        FilterChip(
+                            selected = filter == choice,
+                            onClick = { filter = choice },
+                            label = { Text(choice.label) }
+                        )
                     }
                 }
             }
         }
-        when {
-            model.loading -> item { Text("Caricamento…", color = TextSecondary) }
-            model.archiveError -> item { Text("Archivio locale non disponibile.", color = Strong) }
-            filtered.isEmpty() -> item { EmptyState(if (records.isEmpty()) "Nessun episodio registrato." else "Nessun episodio per questo filtro.") }
-            else -> groups.forEach { (month, episodes) ->
-                item(key = "month-$month") {
-                    Text(
-                        month.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())),
-                        modifier = Modifier.padding(top = 8.dp), color = TextSecondary,
-                        style = MaterialTheme.typography.labelMedium
-                    )
+        LazyColumn(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            when {
+                model.loading -> item { Text("Caricamento…", color = TextSecondary) }
+                model.archiveError -> item { Text("Archivio locale non disponibile.", color = TextPrimary) }
+                filtered.isEmpty() -> item {
+                    EmptyState(if (records.isEmpty()) "Nessun episodio registrato." else "Nessun episodio per questo filtro.")
                 }
-                items(episodes, key = { it.id }) { episode -> EpisodeCard(episode) { onEdit(episode) } }
+                else -> groups.forEach { (month, episodes) ->
+                    item(key = "month-$month") {
+                        Text(
+                            month.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())),
+                            modifier = Modifier.padding(top = 8.dp), color = TextSecondary,
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
+                    items(episodes, key = { it.id }) { episode ->
+                        EpisodeCard(
+                            episode = episode,
+                            onClick = { onEdit(episode) },
+                            onLongClick = { pendingDeleteId = episode.id }
+                        )
+                    }
+                }
             }
         }
+    }
+
+    if (pendingDelete != null) {
+        AlertDialog(
+            onDismissRequest = { pendingDeleteId = null },
+            title = { Text("Vuoi eliminare questo episodio?") },
+            text = {
+                Text(
+                    "Episodio del ${formattedTime(Instant.parse(pendingDelete.occurredAt).toEpochMilli())}. " +
+                        "Verrà eliminato dall'archivio locale. " +
+                        "L'operazione non può essere annullata."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        model.deleteEpisode(pendingDelete.id)
+                        pendingDeleteId = null
+                    },
+                    enabled = !model.saving
+                ) { Text("Elimina") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDeleteId = null }) { Text("Annulla") }
+            }
+        )
     }
 }
 
 @Composable
 private fun Metric(label: String, count: Int, modifier: Modifier) {
     Column(modifier.padding(end = 4.dp)) {
-        Text(count.toString(), style = MaterialTheme.typography.titleLarge, color = Sage)
+        Text(count.toString(), style = MaterialTheme.typography.titleLarge, color = Violet)
         Text(label, style = MaterialTheme.typography.labelMedium, color = TextSecondary)
     }
 }
