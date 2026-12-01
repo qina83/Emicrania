@@ -10,10 +10,10 @@ permessi di rete.
 Il diario permette di annotare inizio e fine dell'episodio, aura, intensità, sintomi associati,
 farmaci ed effetto. Non fornisce suggerimenti terapeutici.
 
-Il modulo ha sei passaggi: inizio, fine, aura, intensità, sintomi e medicinali.
-Per la fine si può scegliere **Adesso** oppure una data da calendario con orario.
-La fine non può precedere l'inizio. L'inizio scelto come Adesso viene fissato
-quando si passa allo step successivo; la fine Adesso è riferita al salvataggio.
+Il modulo ha cinque passaggi: intervallo, aura, intensità, sintomi e medicinali.
+Nel primo passaggio si scelgono data e ora di inizio e fine. Per un nuovo episodio
+sono preimpostati rispettivamente un'ora prima e il momento attuale; entrambi
+rimangono fissi fino a un'eventuale modifica. La fine non può precedere l'inizio.
 In modifica vengono riproposti entrambi gli orari salvati.
 
 Questa versione non mantiene i vecchi episodi senza data di fine: all'aggiornamento

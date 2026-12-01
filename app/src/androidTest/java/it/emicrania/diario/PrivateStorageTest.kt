@@ -180,12 +180,63 @@ class PrivateStorageTest {
                 model.updateForm(EpisodeForm(time = start, endTime = start - 1, endTimeSelection = EndTimeSelection.NOW))
                 model.saveEpisode()
             }
+
             await { !model.saving && model.episodes.size == 1 }
             onMain {
                 val episode = model.episodes.single()
                 assertEquals(Instant.ofEpochMilli(start).toString(), episode.occurredAt)
                 assertTrue(Instant.parse(episode.endedAt).toEpochMilli() in beforeSave..System.currentTimeMillis())
             }
+        }
+    }
+
+    @Test
+    fun newFormEndRemainsFixedUntilSave() {
+        withModel { model ->
+            onMain {
+                model.clearForm()
+                val form = model.form
+                assertEquals(3_600_000L, form.endTime - form.time)
+                model.saveEpisode()
+            }
+            await { !model.saving && model.episodes.size == 1 }
+            onMain {
+                val episode = model.episodes.single()
+                assertEquals(
+                    3_600_000L,
+                    Instant.parse(episode.endedAt).toEpochMilli() - Instant.parse(episode.occurredAt).toEpochMilli()
+                )
+            }
+        }
+    }
+
+    @Test
+    fun restoresLegacyNowDraftAsFixedEnd() {
+        val start = System.currentTimeMillis() - 3_600_000
+        val draft = org.json.JSONObject()
+            .put("editingId", org.json.JSONObject.NULL)
+            .put("time", start)
+            .put("timeSelection", "HOUR_AGO")
+            .put("endTime", start)
+            .put("endTimeSelection", "NOW")
+            .put("aura", false)
+            .put("medication", NONE_MEDICATION)
+            .put("effect", "pending")
+            .put("intensity", 1)
+            .put("associatedSymptoms", "")
+        PrivateStorage.preferences(context).edit().putString("episode_draft_v2", draft.toString()).commit()
+        val before = System.currentTimeMillis()
+        withModel { model ->
+            onMain {
+                assertEquals(start, model.form.time)
+                assertEquals(TimeSelection.CUSTOM, model.form.timeSelection)
+                assertEquals(EndTimeSelection.CUSTOM, model.form.endTimeSelection)
+                assertTrue(model.form.endTime in before..System.currentTimeMillis())
+                val end = model.form.endTime
+                model.saveEpisode()
+                assertEquals(end, model.form.endTime)
+            }
+            await { !model.saving && model.episodes.size == 1 }
         }
     }
 

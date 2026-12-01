@@ -33,10 +33,10 @@ enum class EndTimeSelection { NOW, CUSTOM }
 
 data class EpisodeForm(
     val editingId: String? = null,
-    val time: Long = System.currentTimeMillis(),
-    val timeSelection: TimeSelection = TimeSelection.NOW,
-    val endTime: Long = time,
-    val endTimeSelection: EndTimeSelection = EndTimeSelection.NOW,
+    val time: Long = System.currentTimeMillis() - 3_600_000,
+    val timeSelection: TimeSelection = TimeSelection.CUSTOM,
+    val endTime: Long = time + 3_600_000,
+    val endTimeSelection: EndTimeSelection = EndTimeSelection.CUSTOM,
     val aura: Boolean = false,
     val medication: String = NONE_MEDICATION,
     val effect: String = "pending",
@@ -85,9 +85,13 @@ class DiaryViewModel(application: Application) :
                     EpisodeForm(
                         editingId = if (json.isNull("editingId")) null else json.getString("editingId"),
                         time = json.getLong("time"),
-                        timeSelection = TimeSelection.valueOf(json.getString("timeSelection")),
-                        endTime = json.getLong("endTime"),
-                        endTimeSelection = EndTimeSelection.valueOf(json.getString("endTimeSelection")),
+                        timeSelection = TimeSelection.CUSTOM,
+                        endTime = if (EndTimeSelection.valueOf(json.getString("endTimeSelection")) == EndTimeSelection.NOW) {
+                            System.currentTimeMillis()
+                        } else {
+                            json.getLong("endTime")
+                        },
+                        endTimeSelection = EndTimeSelection.CUSTOM,
                         aura = json.getBoolean("aura"),
                         medication = json.getString("medication"),
                         effect = json.getString("effect"),
