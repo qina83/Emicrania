@@ -14,7 +14,7 @@ class HistoryTest {
         time: Instant = now,
         aura: Boolean = false,
         effect: String = "not_applicable"
-    ) = Episode(id, time.toString(), aura, "none", "Nessuno", effect)
+    ) = Episode(id, time.toString(), time.plusSeconds(1800).toString(), aura, "none", "Nessuno", effect)
 
     @Test
     fun summaryCountsThirtyDaysIncludingBoundaryButNotFuture() {

@@ -50,16 +50,13 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import it.emicrania.diario.DiaryViewModel
 import it.emicrania.diario.EpisodeForm
+import it.emicrania.diario.EndTimeSelection
 import it.emicrania.diario.MAX_SYMPTOMS_LENGTH
 import it.emicrania.diario.NONE_MEDICATION
 import it.emicrania.diario.TimeSelection
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.Calendar
-import java.util.Locale
 
-private const val STEP_COUNT = 5
+private const val STEP_COUNT = 6
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -68,6 +65,8 @@ fun EpisodeWizardDialog(model: DiaryViewModel, onDismiss: () -> Unit) {
     val maxDialogHeight = (screenHeight * 0.82f).toInt().coerceAtLeast(1).dp
     val form = model.form
     val editing = form.editingId != null
+    val invalidEndTime = form.endTimeSelection == EndTimeSelection.CUSTOM && form.endTime < form.time ||
+        form.endTimeSelection == EndTimeSelection.NOW && System.currentTimeMillis() < form.time
     var step by rememberSaveable(form.editingId) { mutableIntStateOf(0) }
     var newMedication by remember { mutableStateOf("") }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
@@ -134,17 +133,24 @@ fun EpisodeWizardDialog(model: DiaryViewModel, onDismiss: () -> Unit) {
                 ) {
                     val heading = when (step) {
                         0 -> "Quando è iniziato?" to "Scegli il momento più vicino all'inizio dell'episodio."
-                        1 -> "Hai avuto aura?" to "Indica se l'episodio è stato accompagnato da aura."
-                        2 -> "Quanto è stato intenso?" to "Puoi lasciare l'intensità non indicata."
-                        3 -> "Altri sintomi" to "Aggiungi eventuali sintomi associati (facoltativo)."
+                        1 -> "Quando è finito?" to "Indica la fine dell'episodio."
+                        2 -> "Hai avuto aura?" to "Indica se l'episodio è stato accompagnato da aura."
+                        3 -> "Quanto è stato intenso?" to "Puoi lasciare l'intensità non indicata."
+                        4 -> "Altri sintomi" to "Aggiungi eventuali sintomi associati (facoltativo)."
                         else -> "Medicinali" to "Scegli il medicinale usato e indica se ha fatto effetto."
                     }
                     StepHeading(heading.first, heading.second)
                     when (step) {
                         0 -> TimeStep(form, model::updateForm)
-                        1 -> AuraStep(form, model::updateForm)
-                        2 -> IntensityStep(form, model::updateForm)
-                        3 -> SymptomsStep(form, model::updateForm)
+                        1 -> {
+                            EndTimeStep(form, model::updateForm)
+                            if (invalidEndTime) {
+                                Text("La fine non può precedere l'inizio dell'episodio.", color = Strong)
+                            }
+                        }
+                        2 -> AuraStep(form, model::updateForm)
+                        3 -> IntensityStep(form, model::updateForm)
+                        4 -> SymptomsStep(form, model::updateForm)
                         else -> MedicationStep(
                             form = form,
                             medications = model.medications,
@@ -178,8 +184,13 @@ fun EpisodeWizardDialog(model: DiaryViewModel, onDismiss: () -> Unit) {
                         ) { Text(if (step == 0) "Annulla" else "Indietro") }
                         if (step < STEP_COUNT - 1) {
                             Button(
-                                onClick = { step++ },
-                                enabled = !model.saving,
+                                onClick = {
+                                    if (step == 0 && form.timeSelection == TimeSelection.NOW) {
+                                        model.updateForm(form.copy(time = System.currentTimeMillis()))
+                                    }
+                                    step++
+                                },
+                                enabled = !model.saving && (step != 1 || !invalidEndTime),
                                 modifier = Modifier.weight(1f)
                             ) { Text("Avanti") }
                         } else {
@@ -240,7 +251,7 @@ private fun TimeStep(form: EpisodeForm, onFormChange: (EpisodeForm) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FilterChip(
             selected = form.timeSelection == TimeSelection.NOW,
-            onClick = { onFormChange(form.copy(timeSelection = TimeSelection.NOW)) },
+            onClick = { onFormChange(form.copy(time = System.currentTimeMillis(), timeSelection = TimeSelection.NOW)) },
             label = { Text("Adesso") }
         )
         FilterChip(
@@ -262,10 +273,34 @@ private fun TimeStep(form: EpisodeForm, onFormChange: (EpisodeForm) -> Unit) {
     }
     if (form.timeSelection != TimeSelection.NOW) {
         Text(
-            DateTimeFormatter.ofPattern("EEE d MMM yyyy, HH:mm", Locale.getDefault())
-                .format(Instant.ofEpochMilli(form.time).atZone(ZoneId.systemDefault())),
+            formattedTime(form.time),
             color = TextSecondary
         )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun EndTimeStep(form: EpisodeForm, onFormChange: (EpisodeForm) -> Unit) {
+    val context = LocalContext.current
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(
+            selected = form.endTimeSelection == EndTimeSelection.NOW,
+            onClick = { onFormChange(form.copy(endTimeSelection = EndTimeSelection.NOW)) },
+            label = { Text("Adesso") }
+        )
+        FilterChip(
+            selected = form.endTimeSelection == EndTimeSelection.CUSTOM,
+            onClick = {
+                chooseDateAndTime(context, maxOf(form.endTime, form.time)) { time ->
+                    onFormChange(form.copy(endTime = time, endTimeSelection = EndTimeSelection.CUSTOM))
+                }
+            },
+            label = { Text("Scegli data e ora") }
+        )
+    }
+    if (form.endTimeSelection == EndTimeSelection.CUSTOM) {
+        Text(formattedTime(form.endTime), color = TextSecondary)
     }
 }
 

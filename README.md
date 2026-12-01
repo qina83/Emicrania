@@ -7,8 +7,18 @@ non sincronizza i dati.
 Gli episodi sono salvati sul dispositivo con Room e SQLCipher; la lista dei farmaci
 e la bozza dell'episodio nelle preferenze cifrate. Non sono presenti server, servizi in background o
 permessi di rete.
-Il diario permette di annotare data e ora, aura, intensità, sintomi associati,
+Il diario permette di annotare inizio e fine dell'episodio, aura, intensità, sintomi associati,
 farmaci ed effetto. Non fornisce suggerimenti terapeutici.
+
+Il modulo ha sei passaggi: inizio, fine, aura, intensità, sintomi e medicinali.
+Per la fine si può scegliere **Adesso** oppure una data da calendario con orario.
+La fine non può precedere l'inizio. L'inizio scelto come Adesso viene fissato
+quando si passa allo step successivo; la fine Adesso è riferita al salvataggio.
+In modifica vengono riproposti entrambi gli orari salvati.
+
+Questa versione non mantiene i vecchi episodi senza data di fine: all'aggiornamento
+dalle precedenti versioni dell'archivio (1–3), lo storico viene azzerato.
+La lista dei farmaci rimane disponibile; le vecchie bozze non vengono ripristinate.
 
 ## Protezione dei dati
 
@@ -24,8 +34,9 @@ farmaci ed effetto. Non fornisce suggerimenti terapeutici.
   tramite `FLAG_SECURE`.
 - Nessun permesso di rete. Backup Android e trasferimento dati tra dispositivi
   esclusi esplicitamente.
-- I precedenti archivi non cifrati vengono convertiti senza perdere gli episodi;
+- Gli archivi non cifrati vengono convertiti in archivi protetti;
   i farmaci vengono migrati prima di rimuovere le vecchie preferenze.
+  Il cambio di modello degli episodi descritto sopra azzera gli storici precedenti.
   Non si garantisce la cancellazione forense dei precedenti dati dalla memoria flash.
 
 La protezione non è assoluta su telefoni con root o sistema compromesso.
@@ -33,6 +44,25 @@ Tastiere e servizi di accessibilità autorizzati dall'utente possono accedere ai
 contenuti durante l'uso. La disinstallazione dell'app, la cancellazione dei suoi
 dati o la perdita delle chiavi rende l'archivio irrecuperabile: non esistono copie
 remote. In caso di chiave mancante o errata, l'app non ricrea né svuota l'archivio.
+
+## Esportazione PDF
+
+Il pulsante PDF nella barra dello storico esporta **tutti gli episodi**, dal
+più recente, indipendentemente dal filtro selezionato. Il documento contiene
+data e ora di inizio e fine, aura, intensità, sintomi, farmaco ed effetto, con impaginazione
+automatica su più pagine. Il pulsante è disabilitato se lo storico è vuoto.
+
+Il PDF viene generato sul telefono senza servizi esterni o permessi aggiuntivi.
+Dopo l'avviso di riservatezza, il selettore documenti Android permette di scegliere
+nome e destinazione. Al rientro si sblocca nuovamente il diario prima del salvataggio.
+Al termine del salvataggio si apre il menu Android per condividere il PDF: se
+installato, WhatsApp è tra le app selezionabili. Se si annulla il selettore,
+non viene esportato nulla.
+
+**Il PDF non è cifrato e non è protetto dal blocco dell'app**: salvarlo in un
+luogo sicuro e condividerlo solo intenzionalmente. Scegliendo un provider cloud
+nel selettore Android, sarà quel provider a gestire l'eventuale caricamento.
+In caso di errore di scrittura, eliminare l'eventuale file incompleto e riprovare.
 
 ## Compilazione e installazione
 

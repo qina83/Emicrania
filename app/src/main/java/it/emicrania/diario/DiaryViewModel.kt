@@ -2,21 +2,23 @@ package it.emicrania.diario
 
 import android.app.Application
 import android.content.SharedPreferences
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.SavedStateHandle
 import it.emicrania.diario.data.DiaryDatabase
 import it.emicrania.diario.data.Episode
 import it.emicrania.diario.data.PrivateStorage
+import it.emicrania.diario.export.HistoryPdf
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
 import java.security.GeneralSecurityException
 import java.time.Instant
+import java.time.DateTimeException
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.Executors
@@ -24,13 +26,17 @@ import java.util.concurrent.Executors
 const val NONE_MEDICATION = "Nessuno"
 const val MAX_SYMPTOMS_LENGTH = 1000
 private const val MEDICATIONS = "medication_names"
+private const val EPISODE_DRAFT = "episode_draft_v2"
 
 enum class TimeSelection { NOW, HOUR_AGO, CUSTOM }
+enum class EndTimeSelection { NOW, CUSTOM }
 
 data class EpisodeForm(
     val editingId: String? = null,
     val time: Long = System.currentTimeMillis(),
     val timeSelection: TimeSelection = TimeSelection.NOW,
+    val endTime: Long = time,
+    val endTimeSelection: EndTimeSelection = EndTimeSelection.NOW,
     val aura: Boolean = false,
     val medication: String = NONE_MEDICATION,
     val effect: String = "pending",
@@ -38,7 +44,7 @@ data class EpisodeForm(
     val associatedSymptoms: String = ""
 )
 
-class DiaryViewModel(application: Application, private val saved: SavedStateHandle) :
+class DiaryViewModel(application: Application) :
     AndroidViewModel(application) {
     private val io = Executors.newSingleThreadExecutor()
     private val handler = Handler(Looper.getMainLooper())
@@ -49,26 +55,17 @@ class DiaryViewModel(application: Application, private val saved: SavedStateHand
     var storageError by mutableStateOf(false)
         private set
 
-    var form by mutableStateOf(
-        EpisodeForm(
-            editingId = saved["editingId"],
-            time = saved["time"] ?: System.currentTimeMillis(),
-            timeSelection = saved.get<String>("timeSelection")?.let(TimeSelection::valueOf)
-                ?: if (saved.get<String>("editingId") != null) TimeSelection.CUSTOM else TimeSelection.NOW,
-            aura = saved["aura"] ?: false,
-            medication = saved["medication"] ?: NONE_MEDICATION,
-            effect = saved["effect"] ?: "pending",
-            intensity = if (saved.contains("intensity")) saved["intensity"]
-                else if (saved.get<String>("editingId") != null) null else 1,
-            associatedSymptoms = saved["associatedSymptoms"] ?: ""
-        )
-    )
+    var form by mutableStateOf(EpisodeForm())
         private set
     var episodes by mutableStateOf<List<Episode>>(emptyList())
         private set
     var medications by mutableStateOf<List<String>>(emptyList())
         private set
     var saving by mutableStateOf(false)
+        private set
+    var exporting by mutableStateOf(false)
+        private set
+    var pdfReadyToShare by mutableStateOf<Uri?>(null)
         private set
     var loading by mutableStateOf(true)
         private set
@@ -83,12 +80,14 @@ class DiaryViewModel(application: Application, private val saved: SavedStateHand
                 prefs = PrivateStorage.preferences(application)
                 db = PrivateStorage.database(application, prefs)
                 val names = readMedications()
-                val draft = prefs.getString("episode_draft", null)?.let { encoded ->
+                val draft = prefs.getString(EPISODE_DRAFT, null)?.let { encoded ->
                     val json = JSONObject(encoded)
                     EpisodeForm(
                         editingId = if (json.isNull("editingId")) null else json.getString("editingId"),
                         time = json.getLong("time"),
                         timeSelection = TimeSelection.valueOf(json.getString("timeSelection")),
+                        endTime = json.getLong("endTime"),
+                        endTimeSelection = EndTimeSelection.valueOf(json.getString("endTimeSelection")),
                         aura = json.getBoolean("aura"),
                         medication = json.getString("medication"),
                         effect = json.getString("effect"),
@@ -133,14 +132,14 @@ class DiaryViewModel(application: Application, private val saved: SavedStateHand
                 .put("editingId", value.editingId ?: JSONObject.NULL)
                 .put("time", value.time)
                 .put("timeSelection", value.timeSelection.name)
+                .put("endTime", value.endTime)
+                .put("endTimeSelection", value.endTimeSelection.name)
                 .put("aura", value.aura)
                 .put("medication", value.medication)
                 .put("effect", value.effect)
                 .put("intensity", value.intensity ?: JSONObject.NULL)
                 .put("associatedSymptoms", value.associatedSymptoms)
-            prefs.edit().putString("episode_draft", draft.toString()).apply()
-            listOf("editingId", "time", "timeSelection", "aura", "medication", "effect", "intensity", "associatedSymptoms")
-                .forEach { saved.remove<Any?>(it) }
+            prefs.edit().remove("episode_draft").putString(EPISODE_DRAFT, draft.toString()).apply()
             form = value
         } catch (_: SecurityException) {
             message = "Impossibile proteggere la bozza. La modifica non è stata applicata."
@@ -159,6 +158,8 @@ class DiaryViewModel(application: Application, private val saved: SavedStateHand
                 editingId = episode.id,
                 time = Instant.parse(episode.occurredAt).toEpochMilli(),
                 timeSelection = TimeSelection.CUSTOM,
+                endTime = Instant.parse(episode.endedAt).toEpochMilli(),
+                endTimeSelection = EndTimeSelection.CUSTOM,
                 aura = episode.aura,
                 medication = episode.medicationName,
                 effect = episode.effect,
@@ -179,10 +180,14 @@ class DiaryViewModel(application: Application, private val saved: SavedStateHand
             message = "I sintomi associati possono contenere al massimo $MAX_SYMPTOMS_LENGTH caratteri."
             return
         }
-        val occurredAt = if (current.timeSelection == TimeSelection.NOW) {
+        val endedAt = if (current.endTimeSelection == EndTimeSelection.NOW) {
             System.currentTimeMillis()
         } else {
-            current.time
+            current.endTime
+        }
+        if (endedAt < current.time) {
+            message = "La fine non può precedere l'inizio dell'episodio."
+            return
         }
         saving = true
         io.execute {
@@ -197,7 +202,8 @@ class DiaryViewModel(application: Application, private val saved: SavedStateHand
                 }
                 val episode = Episode(
                     id = current.editingId ?: UUID.randomUUID().toString(),
-                    occurredAt = Instant.ofEpochMilli(occurredAt).toString(),
+                    occurredAt = Instant.ofEpochMilli(current.time).toString(),
+                    endedAt = Instant.ofEpochMilli(endedAt).toString(),
                     aura = current.aura,
                     medicationId = medicationId(current.medication),
                     medicationName = current.medication,
@@ -274,6 +280,53 @@ class DiaryViewModel(application: Application, private val saved: SavedStateHand
                 }
             }
         }
+    }
+
+    fun exportHistory(destination: Uri) {
+        if (exporting) {
+            message = "Esportazione già in corso."
+            return
+        }
+        if (!storageReady) {
+            message = "Archivio protetto non disponibile. PDF non esportato."
+            return
+        }
+        exporting = true
+        pdfReadyToShare = null
+        io.execute {
+            var exportSucceeded = false
+            val result = try {
+                val records = db.episodes().all()
+                if (records.isEmpty()) {
+                    "Nessun episodio da esportare."
+                } else {
+                    val output = getApplication<Application>().contentResolver.openOutputStream(destination, "wt")
+                        ?: throw IOException("Destinazione PDF non disponibile")
+                    output.use { HistoryPdf.write(records, it) }
+                    exportSucceeded = true
+                    "PDF dello storico salvato."
+                }
+            } catch (_: IOException) {
+                "Impossibile salvare il PDF. Il file potrebbe essere incompleto: eliminalo e riprova."
+            } catch (_: SecurityException) {
+                "Salvataggio PDF non autorizzato. Scegli un'altra destinazione."
+            } catch (_: android.database.sqlite.SQLiteException) {
+                "Impossibile leggere l'archivio. PDF non esportato."
+            } catch (_: DateTimeException) {
+                "Una data nell'archivio non è valida. PDF non esportato; il file potrebbe essere incompleto."
+            } catch (_: IllegalArgumentException) {
+                "Destinazione PDF non valida. Scegli un'altra destinazione."
+            }
+            handler.post {
+                exporting = false
+                message = result
+                if (exportSucceeded) pdfReadyToShare = destination
+            }
+        }
+    }
+
+    fun consumePdfReadyToShare() {
+        pdfReadyToShare = null
     }
 
     private fun readMedications(): List<String> =

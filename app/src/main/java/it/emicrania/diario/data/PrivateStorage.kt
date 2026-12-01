@@ -70,7 +70,7 @@ object PrivateStorage {
             if (file.exists() && isPlaintext(file)) encryptExistingDatabase(context, file, password)
             val database = Room.databaseBuilder(context, DiaryDatabase::class.java, DATABASE)
                 .openHelperFactory(SupportOpenHelperFactory(password.copyOf()))
-                .addMigrations(DiaryDatabase.MIGRATION_1_2, DiaryDatabase.MIGRATION_2_3)
+                .fallbackToDestructiveMigrationFrom(1, 2, 3)
                 .build()
             try {
                 database.openHelper.writableDatabase

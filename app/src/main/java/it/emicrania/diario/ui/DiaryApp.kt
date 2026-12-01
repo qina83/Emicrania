@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Medication
+import androidx.compose.material.icons.rounded.PictureAsPdf
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -16,6 +18,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -34,7 +37,7 @@ private enum class Destination { HISTORY, MEDICATIONS }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DiaryApp(model: DiaryViewModel) {
+fun DiaryApp(model: DiaryViewModel, onExportHistory: () -> Unit) {
     if (!model.storageReady) {
         Column(
             Modifier.fillMaxSize().padding(32.dp),
@@ -53,6 +56,7 @@ fun DiaryApp(model: DiaryViewModel) {
     }
     var destination by rememberSaveable { mutableStateOf(Destination.HISTORY) }
     var showEpisodeWizard by rememberSaveable { mutableStateOf(false) }
+    var confirmExport by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val message = model.message
 
@@ -89,6 +93,13 @@ fun DiaryApp(model: DiaryViewModel) {
                 },
                 actions = {
                     if (destination == Destination.HISTORY) {
+                        IconButton(
+                            onClick = { confirmExport = true },
+                            enabled = !model.loading && !model.archiveError &&
+                                model.episodes.isNotEmpty() && !model.exporting
+                        ) {
+                            Icon(Icons.Rounded.PictureAsPdf, contentDescription = "Esporta storico in PDF")
+                        }
                         IconButton(onClick = { destination = Destination.MEDICATIONS }) {
                             Icon(Icons.Rounded.Medication, contentDescription = "Farmaci")
                         }
@@ -113,6 +124,29 @@ fun DiaryApp(model: DiaryViewModel) {
             )
             Destination.MEDICATIONS -> MedicationsScreen(model, padding)
         }
+    }
+
+    if (confirmExport) {
+        AlertDialog(
+            onDismissRequest = { confirmExport = false },
+            title = { Text("Esporta tutto lo storico") },
+            text = {
+                Text(
+                    "Il PDF include tutti gli episodi, indipendentemente dai filtri. " +
+                        "Contiene dati personali e non è cifrato né protetto dal blocco del diario. " +
+                        "Scegli una destinazione sicura."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmExport = false
+                    onExportHistory()
+                }) { Text("Scegli dove salvare") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmExport = false }) { Text("Annulla") }
+            }
+        )
     }
 
     if (showEpisodeWizard) {

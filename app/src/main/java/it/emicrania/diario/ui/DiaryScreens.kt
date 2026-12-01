@@ -69,7 +69,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Calendar
 import java.util.Locale
 
-private fun formattedTime(time: Long): String =
+internal fun formattedTime(time: Long): String =
     DateTimeFormatter.ofPattern("EEE d MMM yyyy, HH:mm", Locale.getDefault())
         .format(Instant.ofEpochMilli(time).atZone(ZoneId.systemDefault()))
 
@@ -177,8 +177,7 @@ fun DiaryFormScreen(model: DiaryViewModel, padding: PaddingValues, onHistory: ()
                     )
                 }
                 Text(
-                    if (form.timeSelection == TimeSelection.NOW) "Ora del salvataggio"
-                    else formattedTime(form.time),
+                    formattedTime(form.time),
                     color = TextSecondary,
                     style = MaterialTheme.typography.bodyMedium
                 )
@@ -306,11 +305,16 @@ fun EpisodeCard(episode: Episode, onLongClick: (() -> Unit)? = null, onClick: ()
             Column(Modifier.weight(1f).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.fillMaxWidth()) {
                     Text(
-                        formattedTime(Instant.parse(episode.occurredAt).toEpochMilli()),
+                        "Inizio: ${formattedTime(Instant.parse(episode.occurredAt).toEpochMilli())}",
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.titleMedium
                     )
                 }
+                Text(
+                    "Fine: ${formattedTime(Instant.parse(episode.endedAt).toEpochMilli())}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary
+                )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Badge(if (episode.aura) "Con aura" else "Senza aura", if (episode.aura) Lilac else TextSecondary)
                     episode.intensity?.let { intensity ->

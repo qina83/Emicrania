@@ -8,6 +8,7 @@ import androidx.room.PrimaryKey
 data class Episode(
     @PrimaryKey val id: String,
     val occurredAt: String,
+    val endedAt: String,
     val aura: Boolean,
     val medicationId: String,
     val medicationName: String,
