@@ -12,3 +12,5 @@ release-signing.properties
 *.csr
 *.crt
 .env
+*.aab
+*.apk

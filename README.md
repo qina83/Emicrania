@@ -25,8 +25,7 @@ La lista dei farmaci rimane disponibile; le vecchie bozze non vengono ripristina
 - Database cifrato con SQLCipher e chiave casuale, conservata nelle preferenze
   cifrate protette da Android Keystore.
 - Accesso dopo la splash con biometria forte compatibile o codice del telefono
-  (PIN, sequenza o password). Su Android 8, 9 e 10 si usa il codice del telefono.
-  Occorre configurare un blocco schermo sicuro.
+  (PIN, sequenza o password). Occorre configurare un blocco schermo sicuro.
 - Il diario si blocca quando passa in background e richiede nuovamente
   l'autenticazione al rientro. L'autenticazione protegge l'accesso all'interfaccia;
   la chiave Keystore non richiede una nuova autenticazione a ogni operazione.
@@ -66,8 +65,8 @@ In caso di errore di scrittura, eliminare l'eventuale file incompleto e riprovar
 
 ## Compilazione e installazione
 
-Requisiti: JDK 17, Android SDK Platform 35 e Build Tools. Android Studio non è
-necessario.
+Requisiti: JDK 17, Android SDK Platform 36 e Build Tools. L'app richiede
+Android 16 o successivo. Android Studio non è necessario.
 
 Per uso quotidiano usare la build **release**, non quella di debug.
 
